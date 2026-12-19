@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="SmartRide – ML-powered Cab, Bike & Auto Fare Prediction web application built with Flask and scikit-learn.">
+  <title>SmartRide – Cab, Bike &amp; Auto Fare Prediction</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d4ed8'/%3E%3Cpath d='M7 20l2.5-7a2 2 0 011.9-1.3h9.2a2 2 0 011.9 1.3L25 20v3a1 1 0 01-1 1h-1a1 1 0 01-1-1v-1H10v1a1 1 0 01-1 1H8a1 1 0 01-1-1v-3zm3.2-2.5a1.2 1.2 0 100-2.4 1.2 1.2 0 000 2.4zm11.6 0a1.2 1.2 0 100-2.4 1.2 1.2 0 000 2.4zM11.2 14l-1.1 3h11.8l-1.1-3H11.2z' fill='white'/%3E%3C/svg%3E">
+</head>
+<body>
+  <!-- Navigation -->
+  <header class="navbar" id="navbar">
+    <div class="container nav-container">
+      <a href="#home" class="brand" aria-label="SmartRide Home">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 17H4a2 2 0 0 1-2-2v-3l2.2-5.5A2 2 0 0 1 6.1 5h11.8a2 2 0 0 1 1.9 1.5L22 12v3a2 2 0 0 1-2 2h-1"/>
+            <circle cx="7" cy="17" r="2"/>
+            <circle cx="17" cy="17" r="2"/>
+            <path d="M9 17h6"/>
+            <path d="M3.5 11.5h17"/>
+          </svg>
+        </span>
+        <span class="brand-text">Smart<strong>Ride</strong></span>
+      </a>
+
+      <button class="nav-toggle" id="navToggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="navLinks">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+
+      <nav class="nav-links" id="navLinks" aria-label="Primary navigation">
+        <a href="#home" class="nav-link active">Home</a>
+        <a href="#predict" class="nav-link">Predict Fare</a>
+        <a href="#results" class="nav-link">Results</a>
+        <a href="#about" class="nav-link">About Project</a>
+        <a href="#technologies" class="nav-link">Technologies</a>
+        <a href="#predict" class="btn btn-primary btn-sm nav-cta">Estimate Now</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. Home / Hero Section -->
+    <section class="hero" id="home">
+      <div class="hero-bg-shapes" aria-hidden="true">
+        <div class="shape shape-1"></div>
+        <div class="shape shape-2"></div>
+      </div>
+      <div class="container hero-grid">
+        <div class="hero-content">
+          <div class="status-pill" id="apiStatusPill">
+            <span class="status-dot" id="apiStatusDot"></span>
+            <span id="apiStatusText">Connecting to ML backend…</span>
+          </div>
+          <h1>Predict <span class="text-gradient">Cab, Bike &amp; Auto</span> Fares with Machine Learning</h1>
+          <p class="hero-subtitle">
+            SmartRide combines trained scikit-learn gradient boosting models with the official Delhi rate card to deliver transparent fare estimates, 80% prediction intervals, and high-fare risk analysis in Indian Rupees (&#8377;).
+          </p>
+          <div class="hero-actions">
+            <a href="#predict" class="btn btn-primary btn-lg">
+              Start Fare Prediction
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+              </svg>
+            </a>
+            <a href="#about" class="btn btn-outline btn-lg">How It Works</a>
+          </div>
+
+          <div class="hero-stats">
+            <div class="stat-item">
+              <span class="stat-value" id="heroTrainedRows">3,76,725</span>
+              <span class="stat-label">Clean Ride Records</span>
+            </div>
+            <div class="stat-divider" aria-hidden="true"></div>
+            <div class="stat-item">
+              <span class="stat-value" id="heroModelCount">4 + 1</span>
+              <span class="stat-label">ML Models &amp; Rate Card</span>
+            </div>
+            <div class="stat-divider" aria-hidden="true"></div>
+            <div class="stat-item">
+              <span class="stat-value" id="heroCoverage">79.8%</span>
+              <span class="stat-label">80% Interval Coverage</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-visual">
+          <div class="preview-card">
+            <div class="preview-header">
+              <span class="preview-badge">Live ML Engine</span>
+              <span class="preview-mode">Cab &bull; Bike &bull; Auto</span>
+            </div>
+            <div class="vehicle-showcase" aria-hidden="true">
+              <div class="vehicle-chip">
+                <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 17H4a2 2 0 0 1-2-2v-3l2.2-5.5A2 2 0 0 1 6.1 5h11.8a2 2 0 0 1 1.9 1.5L22 12v3a2 2 0 0 1-2 2h-1"/>
+                  <circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>
+                  <path d="M9 17h6"/><path d="M3.5 11.5h17"/>
+                </svg>
+                <span>Cab</span>
+              </div>
+              <div class="vehicle-chip">
+                <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/>
+                  <path d="M15 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2z"/>
+                  <path d="M12 17.5V14l-3-3 4-3 2 3h2"/>
+                </svg>
+                <span>Bike</span>
+              </div>
+              <div class="vehicle-chip">
+                <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 17V9a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4l2 4v4h-2"/>
+                  <circle cx="7" cy="17" r="2"/><circle cx="16" cy="17" r="2"/>
+                  <path d="M9 17h5"/><path d="M4 11h14"/>
+                </svg>
+                <span>Auto</span>
+              </div>
+            </div>
+            <div class="preview-feature-list">
+              <div class="preview-feature">
+                <span class="pf-icon">&#8377;</span>
+                <div>
+                  <strong>Point Estimate &amp; Range</strong>
+                  <p>10th to 90th percentile quantile bounds</p>
+                </div>
+              </div>
+              <div class="preview-feature">
+                <span class="pf-icon">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+                  </svg>
+                </span>
+                <div>
+                  <strong>High-Fare Classifier</strong>
+                  <p>Probability of landing in the top 20% fare tier</p>
+                </div>
+              </div>
+              <div class="preview-feature">
+                <span class="pf-icon">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+                    <rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+                  </svg>
+                </span>
+                <div>
+                  <strong>Delhi Rate Card Calculator</strong>
+                  <p>Exact official tariffs for Auto, Non-AC &amp; AC Taxi</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Fare Prediction Form Section -->
+    <section class="section section-alt" id="predict">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-tag">Interactive Estimator</span>
+          <h2>Cab, Bike &amp; Auto Fare Prediction</h2>
+          <p>Enter your ride details below to query our live Flask ML backend and get real-time fare predictions in Indian Rupees (&#8377;).</p>
+        </div>
+
+        <!-- Mode Switcher Tabs -->
+        <div class="mode-tabs" role="tablist" aria-label="Prediction mode">
+          <button class="mode-tab active" role="tab" aria-selected="true" aria-controls="mlFormPanel" id="tabMl" type="button">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2a4 4 0 0 1 4 4v2h1a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3h-1v1a4 4 0 0 1-8 0v-1H7a3 3 0 0 1-3-3v-3a3 3 0 0 1 3-3h1V6a4 4 0 0 1 4-4z"/>
+              <circle cx="9.5" cy="12" r="1"/><circle cx="14.5" cy="12" r="1"/>
+            </svg>
+            ML Fare Estimator
+          </button>
+          <button class="mode-tab" role="tab" aria-selected="false" aria-controls="delhiFormPanel" id="tabDelhi" type="button">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+              <line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/>
+            </svg>
+            Delhi Official Rate Card
+          </button>
+        </div>
+
+        <!-- Panel 1: ML Fare Estimator -->
+        <div class="predictor-card" id="mlFormPanel" role="tabpanel" aria-labelledby="tabMl">
+          <div class="card-info-bar">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+            </svg>
+            <span>Powered by <strong>HistGradientBoosting</strong> models trained on pooled Cab, Bike &amp; Auto rides across 5 Indian datasets.</span>
+          </div>
+
+          <form id="mlPredictForm" novalidate>
+            <div class="form-grid">
+              <!-- Source Dataset -->
+              <div class="form-group">
+                <label for="sourceDataset">City / Ride Dataset <span class="req">*</span></label>
+                <select id="sourceDataset" name="source_dataset" required>
+                  <option value="">Loading datasets…</option>
+                </select>
+                <small class="field-hint">Select the ride dataset context used during model training.</small>
+                <span class="field-error" id="errSource"></span>
+              </div>
+
+              <!-- Weather Condition -->
+              <div class="form-group">
+                <label for="weather">Weather Condition <span class="req">*</span></label>
+                <select id="weather" name="weather" required>
+                  <option value="">Loading weather options…</option>
+                </select>
+                <small class="field-hint">Rain and sunny conditions carry the strongest fare signal.</small>
+                <span class="field-error" id="errWeather"></span>
+              </div>
+
+              <!-- Distance (km) -->
+              <div class="form-group form-group-full">
+                <div class="label-row">
+                  <label for="distanceKm">Ride Distance (km)</label>
+                  <label class="checkbox-inline" for="distanceUnknown">
+                    <input type="checkbox" id="distanceUnknown">
+                    <span>Distance unknown (send <code>null</code>)</span>
+                  </label>
+                </div>
+                <div class="distance-control" id="distanceControl">
+                  <div class="input-with-unit">
+                    <input type="number" id="distanceKm" name="distance_km" min="0.1" max="200" step="0.1" value="15" placeholder="e.g. 15.0">
+                    <span class="unit-badge">km</span>
+                  </div>
+                  <input type="range" id="distanceSlider" min="0.5" max="100" step="0.5" value="15" aria-label="Ride distance slider">
+                  <div class="slider-ticks" aria-hidden="true">
+                    <span>0.5 km</span>
+                    <span>25 km</span>
+                    <span>50 km</span>
+                    <span>75 km</span>
+                    <span>100+ km</span>
+                  </div>
+                </div>
+                <small class="field-hint">Valid range: 0.1 to 200 km. Check the box above if trip distance is not recorded.</small>
+                <span class="field-error" id="errDistance"></span>
+              </div>
+
+              <!-- Day Type Toggle: Weekday or Date -->
+              <div class="form-group form-group-full">
+                <div class="label-row">
+                  <label id="dayInputLabel">Day of Travel <span class="req">*</span></label>
+                  <div class="segmented-control" role="group" aria-label="Day input method">
+                    <button type="button" class="seg-btn active" id="modeWeekdayBtn" data-day-mode="weekday">Weekday</button>
+                    <button type="button" class="seg-btn" id="modeDateBtn" data-day-mode="date">Specific Date</button>
+                  </div>
+                </div>
+
+                <div id="weekdayInputWrap">
+                  <select id="weekday" name="weekday" aria-labelledby="dayInputLabel">
+                    <option value="Monday">Monday</option>
+                    <option value="Tuesday">Tuesday</option>
+                    <option value="Wednesday">Wednesday</option>
+                    <option value="Thursday">Thursday</option>
+                    <option value="Friday">Friday</option>
+                    <option value="Saturday" selected>Saturday (Weekend)</option>
+                    <option value="Sunday">Sunday (Weekend)</option>
+                  </select>
+                </div>
+
+                <div id="dateInputWrap" class="hidden">
+                  <input type="date" id="rideDate" name="date" aria-labelledby="dayInputLabel">
+                </div>
+                <small class="field-hint">The model derives weekend vs. weekday pricing automatically (significant in Indore Ola &amp; NCR Events).</small>
+                <span class="field-error" id="errDay"></span>
+              </div>
+            </div>
+
+            <!-- Inline Error Alert -->
+            <div class="alert alert-error hidden" id="mlFormError" role="alert"></div>
+
+            <!-- Action Buttons -->
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary btn-lg" id="mlSubmitBtn">
+                <span class="btn-spinner hidden" id="mlSpinner" aria-hidden="true"></span>
+                <span id="mlSubmitText">Predict Fare</span>
+              </button>
+              <button type="button" class="btn btn-outline btn-lg" id="compareCitiesBtn">
+                <span class="btn-spinner spinner-blue hidden" id="compareSpinner" aria-hidden="true"></span>
+                <span id="compareBtnText">Compare All 5 Cities</span>
+              </button>
+              <button type="button" class="btn btn-ghost" id="mlResetBtn">Reset</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Panel 2: Delhi Official Rate Card -->
+        <div class="predictor-card hidden" id="delhiFormPanel" role="tabpanel" aria-labelledby="tabDelhi">
+          <div class="card-info-bar">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
+            </svg>
+            <span>Exact deterministic fares fitted from the official <strong>Delhi Notification 2023</strong> tariff schedule (held-out R&#178; = 1.000).</span>
+          </div>
+
+          <form id="delhiPredictForm" novalidate>
+            <div class="form-group">
+              <label>Select Vehicle Type <span class="req">*</span></label>
+              <div class="vehicle-selector" id="delhiVehicleSelector">
+                <label class="vehicle-option">
+                  <input type="radio" name="delhi_vehicle" value="auto_rickshaw" checked>
+                  <div class="vehicle-card">
+                    <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M4 17V9a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4l2 4v4h-2"/>
+                      <circle cx="7" cy="17" r="2"/><circle cx="16" cy="17" r="2"/>
+                      <path d="M9 17h5"/><path d="M4 11h14"/>
+                    </svg>
+                    <strong>Auto Rickshaw</strong>
+                    <span>&#8377;13.50 base + &#8377;11/km</span>
+                  </div>
+                </label>
+                <label class="vehicle-option">
+                  <input type="radio" name="delhi_vehicle" value="taxi_non_ac">
+                  <div class="vehicle-card">
+                    <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M5 17H4a2 2 0 0 1-2-2v-3l2.2-5.5A2 2 0 0 1 6.1 5h11.8a2 2 0 0 1 1.9 1.5L22 12v3a2 2 0 0 1-2 2h-1"/>
+                      <circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>
+                      <path d="M9 17h6"/><path d="M3.5 11.5h17"/>
+                    </svg>
+                    <strong>Non-AC Taxi</strong>
+                    <span>&#8377;23.00 base + &#8377;17/km</span>
+                  </div>
+                </label>
+                <label class="vehicle-option">
+                  <input type="radio" name="delhi_vehicle" value="taxi_ac">
+                  <div class="vehicle-card">
+                    <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M5 17H4a2 2 0 0 1-2-2v-3l2.2-5.5A2 2 0 0 1 6.1 5h11.8a2 2 0 0 1 1.9 1.5L22 12v3a2 2 0 0 1-2 2h-1"/>
+                      <circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>
+                      <path d="M9 17h6"/><path d="M3.5 11.5h17"/>
+                      <path d="M10 3h4"/>
+                    </svg>
+                    <strong>AC Taxi</strong>
+                    <span>&#8377;20.00 base + &#8377;20/km</span>
+                  </div>
+                </label>
+              </div>
+              <span class="field-error" id="errDelhiVehicle"></span>
+            </div>
+
+            <div class="form-group">
+              <label for="delhiDistance">Trip Distance (km) <span class="req">*</span></label>
+              <div class="distance-control">
+                <div class="input-with-unit">
+                  <input type="number" id="delhiDistance" name="distance_km" min="0.1" max="200" step="0.1" value="10" placeholder="e.g. 10.0" required>
+                  <span class="unit-badge">km</span>
+                </div>
+                <input type="range" id="delhiDistanceSlider" min="0.5" max="60" step="0.5" value="10" aria-label="Delhi trip distance slider">
+                <div class="slider-ticks" aria-hidden="true">
+                  <span>0.5 km</span>
+                  <span>15 km</span>
+                  <span>30 km</span>
+                  <span>45 km</span>
+                  <span>60+ km</span>
+                </div>
+              </div>
+              <small class="field-hint">Valid range: 0.1 to 200 km. We also compare all 3 Delhi vehicles automatically.</small>
+              <span class="field-error" id="errDelhiDistance"></span>
+            </div>
+
+            <div class="alert alert-error hidden" id="delhiFormError" role="alert"></div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary btn-lg" id="delhiSubmitBtn">
+                <span class="btn-spinner hidden" id="delhiSpinner" aria-hidden="true"></span>
+                <span id="delhiSubmitText">Calculate Official Fare</span>
+              </button>
+              <button type="button" class="btn btn-ghost" id="delhiResetBtn">Reset</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Prediction Results Section -->
+    <section class="section" id="results">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-tag">Model Output</span>
+          <h2>Prediction Results</h2>
+          <p>Live predictions generated directly by the trained Flask ML models — never hardcoded or simulated.</p>
+        </div>
+
+        <!-- Empty Placeholder State -->
+        <div class="results-empty" id="resultsEmpty">
+          <div class="empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/>
+              <line x1="6" y1="20" x2="6" y2="14"/>
+            </svg>
+          </div>
+          <h3>Ready to Predict Your Fare</h3>
+          <p>Fill out the ML Fare Estimator or Delhi Rate Card form above and click <strong>Predict Fare</strong> to view your estimated fare in &#8377;, 80% confidence range, and high-fare probability.</p>
+          <a href="#predict" class="btn btn-primary">Go to Prediction Form</a>
+        </div>
+
+        <!-- ML Prediction Result Panel -->
+        <div class="results-content hidden" id="mlResultPanel" aria-live="polite">
+          <div class="result-grid">
+            <!-- Main Fare Card -->
+            <div class="result-main-card">
+              <div class="result-card-top">
+                <span class="result-type-badge">ML Fare Prediction</span>
+                <span class="result-timestamp" id="mlResultTime"></span>
+              </div>
+              <p class="fare-label">Estimated Ride Fare</p>
+              <div class="fare-amount" id="mlPredictedFare">&#8377;0.00</div>
+              <div class="input-pills" id="mlInputPills"></div>
+
+              <!-- 80% Range Visual Bar -->
+              <div class="range-box">
+                <div class="range-header">
+                  <span>80% Prediction Interval (P10 – P90)</span>
+                  <strong id="mlRangeWidth"></strong>
+                </div>
+                <div class="range-track">
+                  <div class="range-fill"></div>
+                  <div class="range-marker" id="mlRangeMarker" title="Point estimate"></div>
+                </div>
+                <div class="range-labels">
+                  <div>
+                    <small>Lower Bound (P10)</small>
+                    <strong id="mlRangeLow">&#8377;0</strong>
+                  </div>
+                  <div class="text-center">
+                    <small>Point Estimate</small>
+                    <strong id="mlRangeMid">&#8377;0</strong>
+                  </div>
+                  <div class="text-right">
+                    <small>Upper Bound (P90)</small>
+                    <strong id="mlRangeHigh">&#8377;0</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- High Fare Risk Card -->
+            <div class="result-side-card">
+              <div class="result-card-top">
+                <span class="result-type-badge badge-subtle">High-Fare Classifier</span>
+                <span class="risk-tag" id="riskTag">Low Risk</span>
+              </div>
+              <div class="prob-display">
+                <span class="prob-value" id="highFareProb">0%</span>
+                <span class="prob-caption">probability of a top-20% high fare</span>
+              </div>
+              <div class="prob-bar-track">
+                <div class="prob-bar-fill" id="probBarFill"></div>
+              </div>
+              <p class="prob-desc" id="highFareThresholdText">
+                Classified against the dataset's 80th-percentile fare threshold.
+              </p>
+
+              <div class="per-km-box" id="perKmBox">
+                <span>Effective Average Rate</span>
+                <strong id="effectiveRate">&#8377;— / km</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Model Honesty Note -->
+          <div class="note-banner" id="modelNoteBanner">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+            <div id="modelNoteText">
+              Fares in most of this dataset vary widely; treat the predicted fare as a rough average and use the 80% range for planning. Rain and sunny rides carry the strongest predictive signal.
+            </div>
+          </div>
+
+          <!-- Batch Comparison Chart (5 Cities) -->
+          <div class="comparison-card hidden" id="cityComparisonCard">
+            <div class="comparison-header">
+              <div>
+                <h3>Cross-City Fare Comparison</h3>
+                <p id="cityComparisonSubtitle">Real batch predictions from <code>POST /predict/batch</code> using the same distance, weather, and day.</p>
+              </div>
+              <span class="badge-api">POST /predict/batch</span>
+            </div>
+            <div class="bar-chart" id="cityBarChart"></div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Dataset / City</th>
+                    <th>Predicted Fare</th>
+                    <th>80% Range (P10 – P90)</th>
+                    <th>High-Fare Prob.</th>
+                  </tr>
+                </thead>
+                <tbody id="cityComparisonBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Delhi Rate Card Result Panel -->
+        <div class="results-content hidden" id="delhiResultPanel" aria-live="polite">
+          <div class="result-grid">
+            <div class="result-main-card">
+              <div class="result-card-top">
+                <span class="result-type-badge">Delhi Official Rate Card</span>
+                <span class="result-timestamp" id="delhiResultTime"></span>
+              </div>
+              <p class="fare-label" id="delhiFareLabel">Official Fare</p>
+              <div class="fare-amount" id="delhiFareAmount">&#8377;0.00</div>
+              <div class="input-pills" id="delhiInputPills"></div>
+
+              <div class="alert alert-warning hidden" id="delhiExtrapWarning">
+                <strong>Extrapolated Distance:</strong> This trip distance lies outside the official notification's sampled distance range, so the linear tariff formula has been extended mathematically.
+              </div>
+            </div>
+
+            <div class="result-side-card">
+              <div class="result-card-top">
+                <span class="result-type-badge badge-subtle">Fare Formula Breakdown</span>
+              </div>
+              <div class="formula-list">
+                <div class="formula-row">
+                  <span>Vehicle Type</span>
+                  <strong id="delhiVehicleName">—</strong>
+                </div>
+                <div class="formula-row">
+                  <span>Rate per km</span>
+                  <strong id="delhiRatePerKm">&#8377;0.00 / km</strong>
+                </div>
+                <div class="formula-row">
+                  <span>Distance</span>
+                  <strong id="delhiDistEcho">0 km</strong>
+                </div>
+                <div class="formula-row formula-total">
+                  <span>Exact Total Fare</span>
+                  <strong id="delhiTotalEcho">&#8377;0.00</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Delhi Vehicle Comparison -->
+          <div class="comparison-card" id="delhiComparisonCard">
+            <div class="comparison-header">
+              <div>
+                <h3>Delhi Vehicle Comparison</h3>
+                <p id="delhiCompareSubtitle">Auto Rickshaw vs. Non-AC Taxi vs. AC Taxi for the same trip distance.</p>
+              </div>
+              <span class="badge-api">POST /predict/delhi-rate-card</span>
+            </div>
+            <div class="delhi-compare-grid" id="delhiCompareGrid"></div>
+          </div>
+        </div>
+
+        <!-- Session History -->
+        <div class="history-card hidden" id="historyCard">
+          <div class="comparison-header">
+            <div>
+              <h3>Recent Predictions (This Session)</h3>
+              <p>Helpful for comparing multiple scenarios during your live demonstration.</p>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="clearHistoryBtn">Clear History</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Mode</th>
+                  <th>Inputs</th>
+                  <th>Predicted Fare</th>
+                  <th>Range / Rate</th>
+                  <th>Time</th>
+                </tr>
+              </thead>
+              <tbody id="historyBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. About Project Section -->
+    <section class="section section-alt" id="about">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-tag">Project Overview</span>
+          <h2>About SmartRide</h2>
+          <p>A B.Tech machine learning project built to standardize multi-source Indian ride-hailing data and deliver honest, real-time fare predictions.</p>
+        </div>
+
+        <div class="about-grid">
+          <div class="about-card">
+            <h3>Problem Statement &amp; Objective</h3>
+            <p>
+              Ride fares for cabs, bikes, and auto-rickshaws across Indian cities vary significantly with distance, weather, weekend demand, and city market structure. SmartRide unifies heterogeneous datasets into a single, reproducible ML pipeline served through a lightweight Flask web application.
+            </p>
+            <p>
+              Rather than hiding uncertainty behind a single number, our system outputs a <strong>point prediction</strong>, an <strong>80% quantile prediction interval</strong>, and the <strong>probability of a high-fare trip</strong>—alongside an exact official tariff calculator for Delhi.
+            </p>
+          </div>
+
+          <div class="about-card">
+            <h3>Data &amp; Modeling Pipeline</h3>
+            <ul class="check-list">
+              <li><strong>Raw Dataset:</strong> 3,92,242 records combined from 7 Indian ride sources (<code>Synthetic_Fare_Dataset.csv</code>).</li>
+              <li><strong>Cleaning:</strong> Removed 7,329 exact duplicates and 6,747 parcel delivery rows; marked zero distances as missing (<code>NaN</code>).</li>
+              <li><strong>Rule Separation:</strong> Isolated <code>delhi_notification_2023</code> to model official tariffs exactly via Linear Regression.</li>
+              <li><strong>ML Training:</strong> Refit 4 <code>HistGradientBoosting</code> models on 3,76,725 clean passenger rides (point, P10, P90, classifier).</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Live Model Hold-out Metrics -->
+        <div class="metrics-wrapper">
+          <div class="metrics-title-row">
+            <h3>Verified Hold-Out Model Performance</h3>
+            <span class="badge-live">Loaded from /meta</span>
+          </div>
+          <div class="metrics-grid">
+            <div class="metric-card">
+              <span class="metric-label">Pooled Test R&#178;</span>
+              <span class="metric-value" id="metricR2">0.2715</span>
+              <span class="metric-hint">0.465 on rain + sunny rows</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Mean Absolute Error</span>
+              <span class="metric-value" id="metricMae">&#8377;277.9</span>
+              <span class="metric-hint">Average error across hold-out set</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">80% Interval Coverage</span>
+              <span class="metric-value" id="metricCoverage">79.8%</span>
+              <span class="metric-hint" id="metricWidth">Mean width &#8377;842</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">High-Fare ROC-AUC</span>
+              <span class="metric-value" id="metricAuc">0.750</span>
+              <span class="metric-hint">0.500 = random guessing</span>
+            </div>
+            <div class="metric-card metric-card-accent">
+              <span class="metric-label">Delhi Rate Card R&#178;</span>
+              <span class="metric-value">1.000</span>
+              <span class="metric-hint">Deterministic official tariff</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Feature Transparency Note -->
+        <div class="insight-box">
+          <div>
+            <h4>Why Doesn't the ML Tab Ask for Vehicle Type?</h4>
+            <p>
+              During our dataset audit in <code>Fare_Model_Final.ipynb</code>, controlling for distance and weather showed that <code>vehicle_type</code> explained ~0% additional variance in the pooled synthetic dataset (CV R&#178; was unchanged to 3 decimal places). Leaving out noisy features prevents overfitting. For exact vehicle-specific fares (<strong>Auto Rickshaw</strong>, <strong>Non-AC Taxi</strong>, <strong>AC Taxi</strong>), use the <strong>Delhi Official Rate Card</strong> tab.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Technologies Used Section -->
+    <section class="section" id="technologies">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-tag">Tech Stack</span>
+          <h2>Technologies Used</h2>
+          <p>Simple, dependable, and production-ready tools with zero unnecessary bloat.</p>
+        </div>
+
+        <div class="tech-grid">
+          <div class="tech-card">
+            <div class="tech-icon">Py</div>
+            <h3>Python 3.13</h3>
+            <p>Core programming language for data cleaning, feature engineering, model training, and backend logic.</p>
+          </div>
+          <div class="tech-card">
+            <div class="tech-icon">Fl</div>
+            <h3>Flask 3.1</h3>
+            <p>Lightweight Python web framework serving the UI templates and REST JSON prediction endpoints.</p>
+          </div>
+          <div class="tech-card">
+            <div class="tech-icon">SK</div>
+            <h3>scikit-learn 1.9</h3>
+            <p>Trained <code>HistGradientBoosting</code> regressors, quantile models, classifier, and Linear Regression rate card.</p>
+          </div>
+          <div class="tech-card">
+            <div class="tech-icon">Pd</div>
+            <h3>Pandas &amp; NumPy</h3>
+            <p>Fast structured DataFrame construction matching exact categorical dtypes and feature order at inference time.</p>
+          </div>
+          <div class="tech-card">
+            <div class="tech-icon">UI</div>
+            <h3>HTML5, CSS3 &amp; JS</h3>
+            <p>Responsive blue-and-white interface with live validation, smooth charts, and Fetch API integration.</p>
+          </div>
+          <div class="tech-card">
+            <div class="tech-icon">Gn</div>
+            <h3>Gunicorn &amp; Render</h3>
+            <p>Production WSGI server configured via <code>Procfile</code> and <code>render.yaml</code> for cloud deployment.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container footer-grid">
+      <div>
+        <div class="brand footer-brand">
+          <span class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 17H4a2 2 0 0 1-2-2v-3l2.2-5.5A2 2 0 0 1 6.1 5h11.8a2 2 0 0 1 1.9 1.5L22 12v3a2 2 0 0 1-2 2h-1"/>
+              <circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>
+              <path d="M9 17h6"/><path d="M3.5 11.5h17"/>
+            </svg>
+          </span>
+          <span class="brand-text">Smart<strong>Ride</strong></span>
+        </div>
+        <p class="footer-desc">Cab, Bike &amp; Auto Fare Prediction powered by trained scikit-learn models and Flask.</p>
+      </div>
+      <div class="footer-links">
+        <h4>Navigation</h4>
+        <a href="#home">Home</a>
+        <a href="#predict">Predict Fare</a>
+        <a href="#results">Results</a>
+        <a href="#about">About Project</a>
+        <a href="#technologies">Technologies</a>
+      </div>
+      <div class="footer-links">
+        <h4>API Endpoints</h4>
+        <a href="/health" target="_blank" rel="noopener">GET /health</a>
+        <a href="/meta" target="_blank" rel="noopener">GET /meta</a>
+        <a href="/api" target="_blank" rel="noopener">GET /api</a>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <p>SmartRide &bull; Original Repository by <strong>Parth Sharma</strong> &bull; Built for B.Tech Project Presentation</p>
+      <p id="footerVersion">Checking server version…</p>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</body>
+</html>
